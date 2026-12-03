@@ -142,7 +142,9 @@ func (u *ResumableUploader) resumeUpload(ctx context.Context, upload *Upload) (u
 		return "", err
 	}
 
-	req, err := http.NewRequest("POST", url, upload.stream)
+	// The transport closes the request body. Keep the stream open for retries;
+	// UploadFile owns and closes the file.
+	req, err := http.NewRequest("POST", url, io.NopCloser(upload.stream))
 	if err != nil {
 		return "", err
 	}

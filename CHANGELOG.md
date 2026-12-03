@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+### Fixed
+- Avoid logging "file already closed" after a successful resumable upload.
+
 ## 3.0.9
 ### Changed
 - Updated supported `Go` versions to `1.23`-`1.25`.
