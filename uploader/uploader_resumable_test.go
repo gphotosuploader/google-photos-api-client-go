@@ -1,10 +1,14 @@
 package uploader_test
 
 import (
+	"bytes"
 	"context"
 	"github.com/gphotosuploader/google-photos-api-client-go/v3/mocks"
 	"github.com/gphotosuploader/google-photos-api-client-go/v3/uploader"
+	"log"
 	"net/http"
+	"os"
+	"strings"
 	"testing"
 )
 
@@ -59,6 +63,30 @@ func TestResumableUploader_UploadFile(t *testing.T) {
 				t.Errorf("want: %s, got: %s", want, got)
 			}
 		})
+	}
+}
+
+func TestResumableUploader_UploadFile_ClosesFileOnce(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+
+	srv := mocks.NewMockedGooglePhotosService()
+	defer srv.Close()
+
+	u, err := uploader.NewResumableUploader(http.DefaultClient)
+	if err != nil {
+		t.Fatalf("error was not expected at this point, err: %s", err)
+	}
+	u.BaseURL = srv.URL() + "/v1/uploads"
+	u.Store = NewMockStore()
+
+	if _, err := u.UploadFile(context.Background(), "testdata/upload-success"); err != nil {
+		t.Fatalf("error was not expected, err: %s", err)
+	}
+
+	if strings.Contains(buf.String(), "Error while closing resource") {
+		t.Errorf("closing the uploaded file was logged as an error: %s", buf.String())
 	}
 }
 
