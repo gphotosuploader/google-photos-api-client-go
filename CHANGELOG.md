@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+### Fixed
+- `ResumableUploader.UploadFile` no longer logs "file already closed" after each upload ([gphotos-uploader-cli#591](https://github.com/gphotosuploader/gphotos-uploader-cli/issues/591)).
+
 ## 3.0.9
 ### Changed
 - Updated supported `Go` versions to `1.23`-`1.25`.
