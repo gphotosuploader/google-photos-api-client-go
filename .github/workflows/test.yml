@@ -1,48 +1,50 @@
-name: Test
-
+name: Test, build and coverage
 on:
     push:
         branches:
-            - 'main'
-        paths-ignore:
-            - '*.md'
+            - "main"
     pull_request:
-        paths-ignore:
-            - '*.md'
 
 permissions:
     contents: read
-    
-env:
-    # run coverage only with the latest Go version
-    LATEST_GO_VERSION: '1.25'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    test:
+    test-matrix:
         strategy:
             matrix:
+                # minimum: the `go` version in go.mod. latest: the version in .go-version.
+                go: [minimum, latest]
                 os: [ubuntu-latest, macos-latest]
-                # Each major Go release is supported until there are two newer major releases. https://golang.org/doc/devel/release.html#policy
-                # The module is tested with last three major releases (unless there are pressing vulnerabilities)
-                # As we depend on `golang.org/x/` libraries which only support last 2 Go releases we could have situations when
-                # we derive from last three major releases promise.
-                go: ['1.23', '1.24', '1.25']
-        name: ${{ matrix.os }} @ Go ${{ matrix.go }}
         runs-on: ${{ matrix.os }}
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v5
-            - uses: actions/setup-go@v6
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  go-version: ${{ matrix.go }}
-                  
+                  persist-credentials: false
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: ${{ matrix.go == 'minimum' && 'go.mod' || '.go-version' }}
             - name: Build binary
               run: make build
-              
             - name: Run tests
-              run: make test
-              
-            - name: Send code coverage to Codecov
-              if: success() && matrix.go == env.LATEST_GO_VERSION && matrix.os == 'ubuntu-latest'
-              uses: codecov/codecov-action@v5
+              run: make cover
+            - name: Send code coverage
+              if: success() && matrix.go == 'latest' && matrix.os == 'ubuntu-latest'
+              uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+
+    # single, stable check name to use as a required status check in branch protection.
+    tests-passed:
+        name: Tests passed
+        needs: test-matrix
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Check test-matrix result
               env:
-                  CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+                  RESULT: ${{ needs.test-matrix.result }}
+              run: test "$RESULT" = "success"
