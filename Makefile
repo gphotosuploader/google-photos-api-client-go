@@ -4,9 +4,10 @@ TMP_DIR ?= .tmp
 COVERAGE_FILE := $(TMP_DIR)/coverage.txt
 COVERAGE_HTML_FILE := $(TMP_DIR)/coverage.html
 
-# golangci-lint version to use on this project.
-GOLANGCI_VERSION ?= v2.4.0
-GOLANGCI := $(TMP_DIR)/golangci-lint
+# Keep in sync with GOLANGCI_LINT_VERSION in .github/workflows/lint.yml.
+GOLANGCI_VERSION := 2.15.0
+# The version is part of the path, so bumping GOLANGCI_VERSION triggers a reinstall.
+GOLANGCI := $(TMP_DIR)/golangci-lint-v$(GOLANGCI_VERSION)/golangci-lint
 
 UNAME_OS := $(shell uname -s)
 UNAME_ARCH := $(shell uname -m)
@@ -27,14 +28,15 @@ test: ## Run all the tests
 	@go test -covermode=atomic -coverprofile=$(COVERAGE_FILE) -race -failfast -timeout=30s ./...
 
 .PHONY: cover
-cover: test ## Run all the tests and opens the coverage report
-	@echo "--> Creating HTML coverage report at $(COVERAGE_HTML_FILE)..."
-	@mkdir -p $(dir $(COVERAGE_FILE)) $(dir $(COVERAGE_HTML_FILE))
+cover: ## Run all the tests with coverage and create an HTML report (OPEN=1 to open it)
+	@echo "--> Running tests with coverage..."
+	@mkdir -p $(TMP_DIR)
+	@go test $(TEST_FLAGS) -covermode=atomic -coverprofile=$(COVERAGE_FILE) $(PKGS)
+	@go tool cover -func=$(COVERAGE_FILE) | tail -n 1
 	@go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML_FILE)
-ifndef COVEROPEN
-	@echo "--> Open HTML coverage report: $(OPEN_CMD) $(COVERAGE_HTML_FILE)"
-else
-	$(OPEN_CMD) $(COVERAGE_HTML_FILE)
+	@echo "--> HTML coverage report created at $(COVERAGE_HTML_FILE)"
+ifdef OPEN
+	@$(OPEN_CMD) $(COVERAGE_HTML_FILE)
 endif
 
 build: clean ## Build the app
@@ -49,17 +51,18 @@ clean: ## Clean all built artifacts
 	@go mod tidy -v
 
 $(GOLANGCI):
-	@echo "--> Installing golangci $(GOLANGCI_VERSION)..."
+	@echo "--> Installing golangci-lint v$(GOLANGCI_VERSION)..."
 	@mkdir -p $(dir $(GOLANGCI))
-	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(dir $(GOLANGCI)) $(GOLANGCI_VERSION)
+	@# Use the install script from the release tag, not master, so it matches the release assets.
+	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/v$(GOLANGCI_VERSION)/install.sh | sh -s -- -b $(dir $(GOLANGCI)) v$(GOLANGCI_VERSION)
 
 .PHONY: lint
 lint: $(GOLANGCI) ## Run linter
-	@echo "--> Running linter golangci $(GOLANGCI_VERSION)..."
+	@echo "--> Running linter golangci-lint v$(GOLANGCI_VERSION)..."
 	@$(GOLANGCI) run
 
 .PHONY: ci
-ci: lint test cover ## Run all the tests and code checks
+ci: lint cover ## Run all the tests and code checks
 
 .PHONY: help
 help: ## Show this help

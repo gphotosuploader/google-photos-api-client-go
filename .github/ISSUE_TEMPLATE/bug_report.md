@@ -1,23 +1,31 @@
----
 name: Bug report
-about: Create a report to help us improve
-title: ''
-labels: 'bug'
-assignees: 'pacoorozco'
+description: Something isn't working as expected
+labels: ["bug"]
+body:
 
----
+- type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please check the  [existing issues](https://github.com/gphotosuploader/google-photos-api-client-go/issues) first.
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+- type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected to happen instead.
+    validations:
+      required: true
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Do tath on '....'
-3. See error
+- type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: E.g. running gphotos-uploader-cli, used by another project.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
-
-**Additional context**
-Add any other context about the problem here.
+- type: checkboxes
+    id: secrets
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have removed secrets (e.g. `ClientSecret`, tokens) from everything pasted above.
+          required: true

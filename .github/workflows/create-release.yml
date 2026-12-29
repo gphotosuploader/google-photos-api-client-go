@@ -1,18 +1,33 @@
 name: Create Release
-
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 permissions:
-    contents: write
+  contents: write
+
+concurrency:
+  group: create-release
+  cancel-in-progress: false
 
 jobs:
   create-release:
     name: Create Release
     runs-on: ubuntu-latest
+    environment: release
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .go-version
+          # don't restore a cache that other workflows could have populated into release artifacts.
+          cache: false
+      - name: Run tests
+        run: make test
       - name: Create GitHub release from tag
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
