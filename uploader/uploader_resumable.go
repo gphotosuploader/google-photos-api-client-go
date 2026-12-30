@@ -142,7 +142,10 @@ func (u *ResumableUploader) resumeUpload(ctx context.Context, upload *Upload) (u
 		return "", err
 	}
 
-	req, err := http.NewRequest("POST", url, upload.stream)
+	// The HTTP client closes a request body that is an io.Closer. The stream
+	// belongs to the caller, who closes it and may read it again to retry,
+	// so hide its Close method from the client.
+	req, err := http.NewRequest("POST", url, io.NopCloser(upload.stream))
 	if err != nil {
 		return "", err
 	}
